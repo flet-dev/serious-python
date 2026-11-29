@@ -350,6 +350,11 @@ jobs:
           target: google_atd
           arch: x86_64
           profile: pixel_5
+          # Emulator 37.2.13. The action installs the latest stable emulator
+          # by default; with 37.3.10 the emulator dies as soon as the first
+          # integration test finishes ("adb: device offline", then "No tests
+          # were found", exit 79) on every Android job.
+          emulator-build: 16740729
           sdcard-path-or-size: 128M
           ram-size: 2048M
           disk-size: 4096M
