@@ -1,3 +1,7 @@
+## 6.1.4
+
+* Fix Android builds failing with "Unable to determine the current character, it is not a string, number, array, or object" in `downloadDistArchive_<abi>` or `downloadDartBridge_<abi>` when the download cache is empty: the download tasks run concurrently and shared one ETag cache file, so a task could read it while another was rewriting it. Each task now keeps its own ETag cache ([#264](https://github.com/flet-dev/serious-python/pull/264)).
+
 ## 6.1.3
 
 * Align with the serious_python **6.1.3** release ([#262](https://github.com/flet-dev/serious-python/pull/262)).

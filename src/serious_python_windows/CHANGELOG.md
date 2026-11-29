@@ -1,3 +1,7 @@
+## 6.1.4
+
+* Align with the serious_python **6.1.4** release ([#264](https://github.com/flet-dev/serious-python/pull/264)).
+
 ## 6.1.3
 
 * Align with the serious_python **6.1.3** release ([#262](https://github.com/flet-dev/serious-python/pull/262)).
