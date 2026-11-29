@@ -243,6 +243,10 @@ for (abi in abis) {
         dest(distFile)
         onlyIfModified(true)
         useETag("all")
+        // Each Download task keeps its own ETag cache. They run concurrently
+        // (Worker API) and the plugin rewrites a shared etags.json without a
+        // cross-task lock, so a task could parse another's half-written file.
+        cachedETagsFile(layout.buildDirectory.file("download-task/$name.etags.json"))
         tempAndMove(true)
         doFirst { distFile.parentFile.mkdirs() }
     }
@@ -406,6 +410,7 @@ for (abi in abis) {
         dest(bridgeFile)
         onlyIfModified(true)
         useETag("all")
+        cachedETagsFile(layout.buildDirectory.file("download-task/$name.etags.json"))
         tempAndMove(true)
         doFirst { bridgeFile.parentFile.mkdirs() }
     }
