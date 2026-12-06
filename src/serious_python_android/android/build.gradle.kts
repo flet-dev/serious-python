@@ -52,10 +52,25 @@ if (pythonFullVersion == null) {
 // ABIs come from python-build's manifest (the per-minor `android_abis` array,
 // flattened into python_versions.properties by `gen_version_tables`). A future
 // minor only needs the manifest edit — no Gradle change here.
-val abis: List<String> = (pv.getProperty("$pythonVersion.android_abis")
+val manifestAbis: List<String> = (pv.getProperty("$pythonVersion.android_abis")
     ?: throw GradleException(
         "serious_python: python_versions.properties has no '$pythonVersion.android_abis'"))
     .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+// Flutter passes the ABIs it builds as -Ptarget-platform (e.g. `android-arm64,android-x64`,
+// from `flutter build apk --target-platform`). Only those ABIs get a Python runtime, so
+// the others are neither downloaded nor packaged. Without it, Flutter builds all of them.
+val flutterPlatformAbis = mapOf(
+    "android-arm" to "armeabi-v7a",
+    "android-arm64" to "arm64-v8a",
+    "android-x64" to "x86_64",
+    "android-x86" to "x86",
+)
+val targetPlatforms: List<String>? = (findProperty("target-platform") as String?)
+    ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+val abis: List<String> = if (targetPlatforms == null) manifestAbis
+    else manifestAbis.filter { abi -> targetPlatforms.any { flutterPlatformAbis[it] == abi } }
+        .ifEmpty { manifestAbis }
 
 configure<LibraryExtension> {
     namespace = "com.flet.serious_python_android"
@@ -101,13 +116,11 @@ val cacheBase: File = if (fletCacheRoot != null) File(fletCacheRoot) else File(S
 val pythonCacheDir = File(cacheBase, "python-build/v$pythonFullVersion")
 val dartBridgeCacheDir = File(cacheBase, "dart-bridge/v$dartBridgeVersion")
 
-tasks.register<Copy>("copyBuildDist") {
-    val srcDir = System.getenv("SERIOUS_PYTHON_BUILD_DIST")
-    if (srcDir != null) {
-        from(srcDir)
-        into("src/main/jniLibs")
-    }
-}
+// SERIOUS_PYTHON_BUILD_DIST: a dir of python-android-dart-<full version>-<abi>.tar.gz
+// archives, named as python-build releases them (for example, built from source).
+// They are used instead of the GitHub release downloads and go through the same
+// untar and split tasks.
+val pythonBuildDist: String? = System.getenv("SERIOUS_PYTHON_BUILD_DIST")
 
 val siteSrcDir: String? = System.getenv("SERIOUS_PYTHON_SITE_PACKAGES")
 
@@ -237,7 +250,8 @@ for (abi in abis) {
         delete("src/main/jniLibs/$abi")
     }
 
-    val distFile = File(pythonCacheDir, "python-android-dart-$pythonFullVersion-$abi.tar.gz")
+    val distName = "python-android-dart-$pythonFullVersion-$abi.tar.gz"
+    val distFile = if (pythonBuildDist != null) File(pythonBuildDist, distName) else File(pythonCacheDir, distName)
     tasks.register<Download>("downloadDistArchive_$abi") {
         src("https://github.com/flet-dev/python-build/releases/download/$pythonBuildDate/python-android-dart-$pythonFullVersion-$abi.tar.gz")
         dest(distFile)
@@ -253,7 +267,11 @@ for (abi in abis) {
     tasks.register<Copy>("untarFile_$abi") {
         from(tarTree(distFile))
         into("src/main/jniLibs/$abi")
-        dependsOn("jniCleanUp_$abi", "downloadDistArchive_$abi")
+        dependsOn("jniCleanUp_$abi")
+        if (pythonBuildDist == null) dependsOn("downloadDistArchive_$abi")
+        doFirst {
+            if (!distFile.isFile) throw GradleException("serious_python: Python archive not found: $distFile")
+        }
     }
 
     tasks.register<Copy>("copyOpt_$abi") {
@@ -399,7 +417,7 @@ for (abi in abis) {
     // Dart side can DynamicLibrary.open by a stable short name.
     // SERIOUS_PYTHON_DART_BRIDGE_DIST: local-dev override pointing at a dir of
     // freshly cross-compiled libdart_bridge-android-<abi>-py<ver>.so, bypassing the
-    // GitHub release download (mirrors the SERIOUS_PYTHON_BUILD_DIST escape hatch).
+    // GitHub release download (like SERIOUS_PYTHON_BUILD_DIST for the Python archives).
     val dartBridgeDist = System.getenv("SERIOUS_PYTHON_DART_BRIDGE_DIST")
     val bridgeFile = if (dartBridgeDist != null)
         File(dartBridgeDist, "libdart_bridge-android-$abi-py$pythonVersion.so")
@@ -446,14 +464,6 @@ tasks.register("packageApp") {
     }
 }
 
-val copyOrUntar = tasks.register("copyOrUntar") {
-    if (System.getenv("SERIOUS_PYTHON_BUILD_DIST") != null) {
-        dependsOn("copyBuildDist")
-    } else {
-        dependsOn(packageTasks)
-    }
-}
-
 tasks.named("preBuild") {
-    dependsOn(copyOrUntar, "packageApp")
+    dependsOn(packageTasks, "packageApp")
 }
