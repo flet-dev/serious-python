@@ -693,10 +693,58 @@ jobs:
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create GitHub Release
+      - name: Checkout repository
+        if: ${{ steps.prerelease.outputs.is_prerelease != 'true' }}
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Extract release notes from changelog
+        if: ${{ steps.prerelease.outputs.is_prerelease != 'true' }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="${REF_NAME#v}"
+
+          awk -v version="$version" '
+            $0 == "## " version { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' src/serious_python/CHANGELOG.md > release-notes.md
+
+          if [[ ! -s release-notes.md ]]; then
+            echo "No src/serious_python/CHANGELOG.md section found for $version."
+            exit 1
+          fi
+
+          previous_tag="$(git tag --list 'v*' --sort=-version:refname | awk -v current="$REF_NAME" '
+            /-/ { next }
+            $0 == current { found = 1; next }
+            found { print; exit }
+          ')"
+
+          if [[ -n "$previous_tag" ]]; then
+            {
+              echo
+              echo "**Full Changelog**: [${previous_tag}...${REF_NAME}](https://github.com/${GITHUB_REPOSITORY}/compare/${previous_tag}...${REF_NAME})"
+            } >> release-notes.md
+          fi
+
+      - name: Create stable GitHub Release
+        if: ${{ steps.prerelease.outputs.is_prerelease != 'true' }}
         uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
         with:
           name: ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          prerelease: ${{ steps.prerelease.outputs.is_prerelease == 'true' }}
+          prerelease: false
+          body_path: release-notes.md
+
+      - name: Create pre-release GitHub Release
+        if: ${{ steps.prerelease.outputs.is_prerelease == 'true' }}
+        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
+        with:
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          prerelease: true
           generate_release_notes: true
