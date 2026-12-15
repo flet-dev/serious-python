@@ -41,6 +41,13 @@ const allowSourceDistrosEnvironmentVariable =
 // where the SP_NATIVE_SET cache-bust key is written for the caller to export into the
 // `flutter build` environment.
 const darwinSpmEnvironmentVariable = "SERIOUS_PYTHON_DARWIN_SPM";
+// Path to a Python executable, of the same minor version as the app's Python,
+// that runs pip and compileall instead of a downloaded python-build-standalone
+// CPython (for example, a CPython built from source). It must have pip.
+const hostPythonEnvironmentVariable = "SERIOUS_PYTHON_HOST_PYTHON";
+// Replaces the extra package index for iOS and Android wheels (`mobilePyPiUrl`);
+// set to an empty value to install from PyPI only.
+const mobileIndexUrlEnvironmentVariable = "SERIOUS_PYTHON_MOBILE_INDEX_URL";
 const darwinDirEnvironmentVariable = "SERIOUS_PYTHON_DARWIN_DIR";
 const spmKeyFileEnvironmentVariable = "SERIOUS_PYTHON_SPM_KEY_FILE";
 
@@ -286,7 +293,12 @@ class PackageCommand extends Command {
       var junkFiles = isMobile ? junkFilesMobile : junkFilesDesktop;
 
       // Extra indexs
-      List<String> extraPyPiIndexes = [mobilePyPiUrl];
+      final mobileIndexUrl =
+          Platform.environment[mobileIndexUrlEnvironmentVariable] ??
+              mobilePyPiUrl;
+      List<String> extraPyPiIndexes = [
+        if (mobileIndexUrl.isNotEmpty) mobileIndexUrl
+      ];
       if (platform == "Emscripten") {
         pyodidePyPiServer = await startSimpleServer();
         extraPyPiIndexes.add(
@@ -813,6 +825,12 @@ class PackageCommand extends Command {
 
   Future<int> runPython(List<String> args,
       {Map<String, String>? environment}) async {
+    final hostPython = Platform.environment[hostPythonEnvironmentVariable];
+    if (hostPython != null && hostPython.isNotEmpty) {
+      stdout.writeln("Running: ${[hostPython, ...args].join(" ")}");
+      return await runExec(hostPython, args, environment: environment);
+    }
+
     if (_pythonDir == null) {
       _pythonDir = Directory(path.join(
           _buildDir!.path, "build_python_${_release.standaloneVersion}"));
