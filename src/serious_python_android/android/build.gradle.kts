@@ -21,7 +21,7 @@ buildscript {
 }
 
 group = "com.flet.serious_python_android"
-version = "6.1.4"
+version = "6.2.0"
 
 rootProject.allprojects {
     repositories {

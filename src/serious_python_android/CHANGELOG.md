@@ -1,3 +1,8 @@
+## 6.2.0
+
+* On Android, `SERIOUS_PYTHON_BUILD_DIST` is a directory of `python-android-dart-<version>-<abi>.tar.gz` archives, named as python-build releases them, which replace the GitHub release downloads; before, its contents were copied into `jniLibs` as they were ([flet-dev/flet#7134](https://github.com/flet-dev/flet/issues/7134)).
+* On Android, only the ABIs Flutter builds (`--target-platform`, which `flet build apk --arch` sets) get a Python runtime, so an arm64-only build no longer downloads and packages the other ABIs ([flet-dev/flet#7134](https://github.com/flet-dev/flet/issues/7134)).
+
 ## 6.1.4
 
 * Fix Android builds failing with "Unable to determine the current character, it is not a string, number, array, or object" in `downloadDistArchive_<abi>` or `downloadDartBridge_<abi>` when the download cache is empty: the download tasks run concurrently and shared one ETag cache file, so a task could read it while another was rewriting it. Each task now keeps its own ETag cache ([#264](https://github.com/flet-dev/serious-python/pull/264)).
