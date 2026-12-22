@@ -45,6 +45,7 @@ class SeriousPythonLinux extends SeriousPythonPlatform {
       p.join(appDir, '__pypackages__'),
       p.join(exeDir, 'site-packages'),
       stdlibDir,
+      p.join(stdlibDir, 'lib-dynload'),
     ];
 
     final env = <String, String>{

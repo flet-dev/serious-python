@@ -174,6 +174,13 @@ set(serious_python_linux_bundled_libraries
 install(DIRECTORY "${PYTHON_PACKAGE}/lib/python${PYTHON_VERSION}"
   DESTINATION "${CMAKE_BINARY_DIR}/bundle")
 
+# The stdlib's `readline` extension links to the bundled libncursesw and looks
+# for it two levels above lib-dynload ($ORIGIN/../..), which is the bundle root.
+set(_ncursesw "${PYTHON_PACKAGE}/lib/libncursesw.so.6")
+if(EXISTS "${_ncursesw}")
+  install(FILES "${_ncursesw}" DESTINATION "${CMAKE_BINARY_DIR}/bundle")
+endif()
+
 # Mirror an external site-packages dir into the bundle if the env var is set
 # AND points at an existing directory. The env var may be set workflow-wide
 # while specific jobs don't actually create the directory.
