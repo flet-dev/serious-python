@@ -1,6 +1,7 @@
 ## 6.2.0
 
 * Update the python-build snapshot to **20261221**: CPython **3.14.11** (3.12.16 and 3.13.18 are unchanged) and `dart_bridge` **1.12.0** ([python-build#50](https://github.com/flet-dev/python-build/pull/50), [python-build#51](https://github.com/flet-dev/python-build/pull/51)).
+* Add the stdlib's `lib-dynload` directory to `sys.path` and bundle `libncursesw.so.6`: since 20261208, python-build-standalone ships most of the standard library's extension modules, such as `_socket`, as separate files there instead of building them into `libpython` ([#266](https://github.com/flet-dev/serious-python/pull/266)).
 
 ## 6.1.4
 
