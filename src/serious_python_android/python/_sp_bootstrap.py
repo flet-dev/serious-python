@@ -84,7 +84,9 @@ class _SorefFinder:
             zi = self._zipimporter(entry)
             if zi is not None:
                 try:
-                    return zi.get_data(member), entry  # archive-relative member
+                    # get_data() takes a path from the top of the archive: `entry` may
+                    # point below it ("base.apk/assets/python")
+                    return zi.get_data(zi.prefix + member), entry
                 except Exception:
                     continue
             else:
