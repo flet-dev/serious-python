@@ -2,6 +2,7 @@
 
 * On Android, `SERIOUS_PYTHON_BUILD_DIST` is a directory of `python-android-dart-<version>-<abi>.tar.gz` archives, named as python-build releases them, which replace the GitHub release downloads; before, its contents were copied into `jniLibs` as they were ([#266](https://github.com/flet-dev/serious-python/pull/266), [flet-dev/flet#7134](https://github.com/flet-dev/flet/issues/7134)).
 * On Android, only the ABIs Flutter builds (`--target-platform`, which `flet build apk --arch` sets) get a Python runtime, so an arm64-only build no longer downloads and packages the other ABIs ([#266](https://github.com/flet-dev/serious-python/pull/266), [flet-dev/flet#7134](https://github.com/flet-dev/flet/issues/7134)).
+* Update the python-build snapshot to **20261221**: CPython **3.14.11** (3.12.16 and 3.13.18 are unchanged) and `dart_bridge` **1.12.0** ([python-build#50](https://github.com/flet-dev/python-build/pull/50), [python-build#51](https://github.com/flet-dev/python-build/pull/51)).
 
 ## 6.1.4
 

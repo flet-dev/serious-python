@@ -1,6 +1,6 @@
 ## 6.2.0
 
-* Align with the serious_python **6.2.0** release ([#266](https://github.com/flet-dev/serious-python/pull/266)).
+* Update the python-build snapshot to **20261221**: CPython **3.14.11** (3.12.16 and 3.13.18 are unchanged) and `dart_bridge` **1.12.0** ([python-build#50](https://github.com/flet-dev/python-build/pull/50), [python-build#51](https://github.com/flet-dev/python-build/pull/51)).
 
 ## 6.1.4
 
