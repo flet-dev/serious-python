@@ -733,18 +733,18 @@ jobs:
 
       - name: Create stable GitHub Release
         if: ${{ steps.prerelease.outputs.is_prerelease != 'true' }}
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
-        with:
-          name: ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
-          prerelease: false
-          body_path: release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$REF_NAME" --verify-tag --title "$REF_NAME" --notes-file release-notes.md
 
       - name: Create pre-release GitHub Release
         if: ${{ steps.prerelease.outputs.is_prerelease == 'true' }}
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
-        with:
-          name: ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
-          prerelease: true
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$REF_NAME" --verify-tag --title "$REF_NAME" --prerelease --generate-notes
