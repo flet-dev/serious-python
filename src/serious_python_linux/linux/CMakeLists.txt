@@ -159,6 +159,15 @@ target_include_directories(${PLUGIN_NAME} INTERFACE
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter)
 target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK)
 
+# The runner also links the bundled libraries, adding their directories to
+# its build RPATH. Keep python/lib off that path: its unversioned ncursesw
+# cannot satisfy the versioned symbols required by system libraries such as
+# libcaca. The stdlib's readline still gets its own copy at install time.
+set(_python_link_dir "${PYTHON_PACKAGE}/link")
+foreach(_lib libpython3.so libpython${PYTHON_VERSION}.so.1.0)
+  configure_file("${PYTHON_PACKAGE}/lib/${_lib}" "${_python_link_dir}/${_lib}" COPYONLY)
+endforeach()
+
 # List of absolute paths to libraries that should be bundled with the plugin.
 # Includes libdart_bridge.so (downloaded above) so Flutter copies it into the
 # runner's lib/ dir; libpython3.so + libpython<ver>.so.1.0 from the python-
@@ -166,8 +175,8 @@ target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK)
 # runtime to the abi3 stub which forwards to the version-specific lib.
 set(serious_python_linux_bundled_libraries
   "${DART_BRIDGE_SO}"
-  "${PYTHON_PACKAGE}/lib/libpython3.so"
-  "${PYTHON_PACKAGE}/lib/libpython${PYTHON_VERSION}.so.1.0"
+  "${_python_link_dir}/libpython3.so"
+  "${_python_link_dir}/libpython${PYTHON_VERSION}.so.1.0"
   PARENT_SCOPE
 )
 
